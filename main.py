@@ -38,6 +38,8 @@ def save_settings(data: dict):
     except Exception:
         pass
 
+APP_VERSION = "1.1.0"
+
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -56,21 +58,27 @@ except ImportError:
     DND = False
 
 # ─────────────────────────────────────────────────────────────────────────────
-# COLOUR PALETTE
+# COLOUR PALETTE  (slate + indigo)
 # Every value is a (light, dark) tuple — ctk accepts these directly and
 # auto-picks the right one when the appearance mode changes.
 # ─────────────────────────────────────────────────────────────────────────────
 
-_BG       = ("#f0f2f5", "#1e1e1e")   # window background
-_CARD     = ("#ffffff", "#2b2b2b")   # panel / card
-_CARD2    = ("#ebebeb", "#333333")   # input field, secondary button
-_BORDER   = ("#dde0e6", "#3d3d3d")   # subtle border
-_TEXT     = ("#111111", "#e0e0e0")   # primary text
-_SUB      = ("#666666", "#888888")   # secondary / label text
-_OK       = ("#16a34a", "#4caf50")   # Done (green)
-_ERR      = ("#dc2626", "#f44336")   # Failed (red)
-_ACCENT   = ("#2563eb", "#4a9eff")   # primary button blue
-_ACCHOV   = ("#1a4fd0", "#3a8eee")   # accent hover
+_BG       = ("#e8edf4", "#0b1120")   # window background
+_PANEL    = ("#ffffff", "#111a2e")   # header / footer / main panels
+_CARD     = ("#f6f8fb", "#18233d")   # option cards inside the sidebar
+_CARD2    = ("#eef1f6", "#1e2b49")   # secondary button, badge
+_CARD2HOV = ("#dfe5ee", "#293a5e")   # secondary button hover
+_INPUT    = ("#ffffff", "#0d1527")   # text inputs
+_BORDER   = ("#d9e0ea", "#26344f")   # subtle border
+_TEXT     = ("#0f172a", "#e5ebf5")   # primary text
+_SUB      = ("#64748b", "#8fa0bb")   # secondary / label text
+_OK       = ("#059669", "#34d399")   # Done (green)
+_ERR      = ("#e11d48", "#fb7185")   # Failed (red)
+_WARN     = ("#d97706", "#fbbf24")   # Skipped (amber)
+_ACCENT   = ("#4f46e5", "#6366f1")   # primary indigo
+_ACCHOV   = ("#4338ca", "#4f46e5")   # accent hover
+_ACCSOFT  = ("#e0e7ff", "#27306a")   # soft indigo tint (selection, pills)
+_ACCTEXT  = ("#4338ca", "#a5b4fc")   # indigo text on soft tint
 _FONT     = "Segoe UI"
 
 
@@ -512,11 +520,18 @@ def _fmt_size(n):
 
 class App:
     COLS = ("Name", "Type", "Size", "Status")
+    SORT_LABELS = {"listed": "Listed order", "name": "Name (A → Z)", "path": "Full path"}
 
     def __init__(self, root):
         self.root = root
         root.title("ConvertToMD – Markdown Converter & Combiner")
-        root.minsize(860, 660)
+
+        # Size the window to fit the screen (compact by default), then centre it
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        w = min(980, sw - 60)
+        h = min(620, sh - 110)
+        root.geometry(f"{w}x{h}+{(sw - w) // 2}+{max(10, (sh - h) // 2 - 20)}")
+        root.minsize(min(800, w), min(480, h))
 
         self._files = {}
         self._cancel = threading.Event()
@@ -531,7 +546,29 @@ class App:
         root.configure(bg=_pick(_BG, self._dark))
 
         self._build_ui()
+        self._refresh_count()
+        self._set_titlebar_dark(self._dark)
+        root.after(60, lambda: self._set_titlebar_dark(self._dark))
         self._poll_queue()
+
+    # ── Windows title bar (follows the dark / light theme) ───────────────
+
+    def _set_titlebar_dark(self, dark: bool):
+        try:
+            import ctypes
+            self.root.update_idletasks()
+            hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id()) or self.root.winfo_id()
+            val = ctypes.c_int(1 if dark else 0)
+            for attr in (20, 19):   # DWMWA_USE_IMMERSIVE_DARK_MODE (new / old id)
+                if ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                        hwnd, attr, ctypes.byref(val), ctypes.sizeof(val)) == 0:
+                    break
+            # Nudge the frame so Windows repaints the caption right away
+            w, h = self.root.winfo_width(), self.root.winfo_height()
+            self.root.geometry(f"{w + 1}x{h}")
+            self.root.after(15, lambda: self.root.geometry(f"{w}x{h}"))
+        except Exception:
+            pass
 
     # ── TTK dark/light styles ────────────────────────────────────────────
 
@@ -541,29 +578,38 @@ class App:
         style = ttk.Style()
         style.theme_use("clam")
         style.configure("Treeview",
-            background=_pick(_CARD, d),
+            background=_pick(_PANEL, d),
             foreground=_pick(_TEXT, d),
-            fieldbackground=_pick(_CARD, d),
+            fieldbackground=_pick(_PANEL, d),
             borderwidth=0,
-            font=(_FONT, 11),
-            rowheight=28,
+            bordercolor=_pick(_PANEL, d), lightcolor=_pick(_PANEL, d),
+            darkcolor=_pick(_PANEL, d),
+            font=(_FONT, 10),
+            rowheight=30,
         )
+        style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         style.configure("Treeview.Heading",
-            background=_pick(("#e8eaed", "#1a1a1a"), d),
+            background=_pick(_CARD, d),
             foreground=_pick(_SUB, d),
             relief="flat",
-            font=(_FONT, 9, "bold"),
+            borderwidth=0,
+            bordercolor=_pick(_CARD, d), lightcolor=_pick(_CARD, d),
+            darkcolor=_pick(_CARD, d),
+            padding=(8, 6),
+            font=(_FONT, 8, "bold"),
         )
         style.map("Treeview",
-            background=[("selected", _pick(("#bfdbfe", "#1f538d"), d))],
-            foreground=[("selected", _pick(("#1e3a8a", "#ffffff"), d))],
+            background=[("selected", _pick(_ACCSOFT, d))],
+            foreground=[("selected", _pick(_ACCTEXT, d))],
         )
         style.map("Treeview.Heading",
-            background=[("active", _pick(("#e8eaed", "#1a1a1a"), d))],
+            background=[("active", _pick(_CARD, d))],
         )
         style.configure("Vertical.TScrollbar",
-            background=_pick(("#d1d5db", "#3a3a3a"), d),
-            troughcolor=_pick(_CARD, d),
+            background=_pick(_BORDER, d),
+            troughcolor=_pick(_PANEL, d),
+            bordercolor=_pick(_PANEL, d), lightcolor=_pick(_BORDER, d),
+            darkcolor=_pick(_BORDER, d),
             borderwidth=0,
             arrowcolor=_pick(_SUB, d),
             relief="flat",
@@ -571,82 +617,131 @@ class App:
         style.configure("TProgressbar",
             background=_pick(_ACCENT, d),
             troughcolor=_pick(_CARD2, d),
+            bordercolor=_pick(_PANEL, d), lightcolor=_pick(_ACCENT, d),
+            darkcolor=_pick(_ACCENT, d),
             borderwidth=0,
             thickness=6,
         )
+
+    # ── Small widget helpers ─────────────────────────────────────────────
+
+    def _sec_label(self, parent, text):
+        return ctk.CTkLabel(parent, text=text.upper(),
+                            font=ctk.CTkFont(_FONT, 11, weight="bold"),
+                            text_color=_SUB)
+
+    def _btn(self, parent, text, command, width=0, primary=False, height=30, **kw):
+        opts = dict(
+            height=height, corner_radius=8, command=command,
+            font=ctk.CTkFont(_FONT, 12, weight="bold" if primary else "normal"),
+        )
+        if width:
+            opts["width"] = width
+        if primary:
+            opts.update(fg_color=_ACCENT, hover_color=_ACCHOV, text_color="#ffffff")
+        else:
+            opts.update(fg_color=_CARD2, hover_color=_CARD2HOV, text_color=_TEXT,
+                        border_width=1, border_color=_BORDER)
+        opts.update(kw)
+        return ctk.CTkButton(parent, text=text, **opts)
+
+    def _card(self, parent, title):
+        card = ctk.CTkFrame(parent, fg_color=_CARD, corner_radius=12,
+                            border_width=1, border_color=_BORDER)
+        card.columnconfigure(0, weight=1)
+        self._sec_label(card, title).grid(row=0, column=0, sticky="w",
+                                          padx=14, pady=(10, 6))
+        return card
+
+    def _switch(self, parent, text, var):
+        return ctk.CTkSwitch(parent, text=text, variable=var,
+                             font=ctk.CTkFont(_FONT, 12), text_color=_TEXT,
+                             progress_color=_ACCENT, button_color="#ffffff",
+                             button_hover_color="#f1f5f9",
+                             fg_color=("#cbd5e1", "#334155"),
+                             switch_width=34, switch_height=18)
 
     # ── Build the UI ─────────────────────────────────────────────────────
 
     def _build_ui(self):
         root = self.root
         root.columnconfigure(0, weight=1)
-        root.rowconfigure(0, weight=1)
+        root.rowconfigure(1, weight=1)
 
         self._apply_ttk_theme()
 
-        # ── Main container ───────────────────────────────────────────────
-        main = ctk.CTkFrame(root, fg_color=_BG, corner_radius=0)
-        main.grid(row=0, column=0, sticky="nsew", padx=16, pady=16)
-        main.columnconfigure(0, weight=1)
-        main.rowconfigure(2, weight=2)   # file list
-        main.rowconfigure(6, weight=1)   # log
+        # ── Header ───────────────────────────────────────────────────────
+        header = ctk.CTkFrame(root, fg_color=_PANEL, corner_radius=0,
+                              border_width=0, height=56)
+        header.grid(row=0, column=0, sticky="ew")
+        header.grid_propagate(False)
+        header.columnconfigure(2, weight=1)
+        header.rowconfigure(0, weight=1)
 
-        # ── Drop zone ────────────────────────────────────────────────────
-        drop_outer = ctk.CTkFrame(
-            main, fg_color=_CARD, corner_radius=10,
-            border_width=1, border_color=_BORDER,
-        )
-        drop_outer.grid(row=0, column=0, sticky="ew", pady=(0, 8))
-        drop_outer.columnconfigure(0, weight=1)
+        ctk.CTkLabel(header, text="MD", width=34, height=34, corner_radius=10,
+                     fg_color=_ACCENT, text_color="#ffffff",
+                     font=ctk.CTkFont(_FONT, 13, weight="bold")).grid(
+            row=0, column=0, padx=(16, 10), pady=10)
 
-        drop_text = (
-            "⬇   Drop files or folders here"
-            if DND else
-            "Add files using the buttons below"
-        )
-        self._drop_lbl = ctk.CTkLabel(
-            drop_outer, text=drop_text,
-            font=ctk.CTkFont(_FONT, 15),
-            text_color=_SUB, height=70,
-        )
-        self._drop_lbl.grid(row=0, column=0, sticky="ew", padx=16, pady=10)
+        titles = ctk.CTkFrame(header, fg_color="transparent")
+        titles.grid(row=0, column=1, sticky="w")
+        ctk.CTkLabel(titles, text="ConvertToMD",
+                     font=ctk.CTkFont(_FONT, 15, weight="bold"),
+                     text_color=_TEXT).pack(anchor="w")
+        ctk.CTkLabel(titles, text=f"Markdown Converter & Combiner  ·  v{APP_VERSION}",
+                     font=ctk.CTkFont(_FONT, 11), text_color=_SUB).pack(anchor="w")
 
-        if DND:
-            self._drop_lbl.drop_target_register(DND_FILES)
-            self._drop_lbl.dnd_bind("<<Drop>>", self._on_drop)
+        ctk.CTkLabel(header, text="✦  Offline · OCR for scans & images",
+                     font=ctk.CTkFont(_FONT, 11), text_color=_SUB,
+                     fg_color=_CARD2, corner_radius=8, height=26).grid(
+            row=0, column=3, padx=(0, 10))
 
-        # ── Toolbar ──────────────────────────────────────────────────────
-        toolbar = ctk.CTkFrame(main, fg_color="transparent")
-        toolbar.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        self._theme_btn = self._btn(
+            header, "☀  Light" if self._dark else "🌙  Dark",
+            self._toggle_theme, width=92)
+        self._theme_btn.grid(row=0, column=4, padx=(0, 16))
 
-        _btn = dict(
-            height=38, corner_radius=6,
-            fg_color=_CARD2, hover_color=("#d5d8dd", "#444444"),
-            text_color=_TEXT, font=ctk.CTkFont(_FONT, 14),
-        )
-        ctk.CTkButton(toolbar, text="+ Add Files",
-                      command=self._add_files, **_btn).pack(side="left", padx=(0, 6))
-        ctk.CTkButton(toolbar, text="+ Add Folder",
-                      command=self._add_folder, **_btn).pack(side="left", padx=(0, 6))
-        ctk.CTkButton(toolbar, text="Remove Selected",
-                      command=self._remove_selected, **_btn).pack(side="left", padx=(0, 6))
-        ctk.CTkButton(toolbar, text="Clear All",
-                      command=self._clear_all, **_btn).pack(side="left")
+        ctk.CTkFrame(root, height=1, fg_color=_BORDER, corner_radius=0).grid(
+            row=0, column=0, sticky="sew")
 
-        # Theme toggle — right-aligned in the toolbar
-        self._theme_btn = ctk.CTkButton(
-            toolbar,
-            text="☀  Light" if self._dark else "🌙  Dark",
-            command=self._toggle_theme,
-            height=38, width=105, corner_radius=6,
-            fg_color=_CARD2, hover_color=("#d5d8dd", "#444444"),
-            text_color=_TEXT, font=ctk.CTkFont(_FONT, 14),
-        )
-        self._theme_btn.pack(side="right")
+        # ── Body: queue (left) + settings (right) ────────────────────────
+        body = ctk.CTkFrame(root, fg_color=_BG, corner_radius=0)
+        body.grid(row=1, column=0, sticky="nsew")
+        body.columnconfigure(0, weight=1)
+        body.columnconfigure(1, weight=0, minsize=310)
+        body.rowconfigure(0, weight=1)
 
-        # ── File list (Treeview) ─────────────────────────────────────────
-        list_card = ctk.CTkFrame(main, fg_color=_CARD, corner_radius=10)
-        list_card.grid(row=2, column=0, sticky="nsew", pady=(0, 8))
+        left = ctk.CTkFrame(body, fg_color="transparent")
+        left.grid(row=0, column=0, sticky="nsew", padx=(14, 7), pady=12)
+        left.columnconfigure(0, weight=1)
+        left.rowconfigure(1, weight=1)
+
+        right = ctk.CTkFrame(body, fg_color="transparent", width=310)
+        right.grid(row=0, column=1, sticky="nsew", padx=(7, 14), pady=12)
+        right.columnconfigure(0, weight=1)
+
+        # ---- Queue toolbar
+        bar = ctk.CTkFrame(left, fg_color="transparent")
+        bar.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        self._sec_label(bar, "Input queue").pack(side="left")
+        self._count_badge = ctk.CTkLabel(
+            bar, text="0 files", height=20, corner_radius=10,
+            fg_color=_ACCSOFT, text_color=_ACCTEXT,
+            font=ctk.CTkFont(_FONT, 11, weight="bold"))
+        self._count_badge.pack(side="left", padx=(8, 0), ipadx=6)
+
+        self._btn(bar, "Clear all", self._clear_all, width=70).pack(side="right")
+        self._btn(bar, "Remove", self._remove_selected, width=70).pack(
+            side="right", padx=(0, 6))
+        self._btn(bar, "＋ Folder", self._add_folder, width=82).pack(
+            side="right", padx=(0, 6))
+        self._btn(bar, "＋ Files", self._add_files, width=76, primary=True).pack(
+            side="right", padx=(0, 6))
+
+        # ---- File list
+        list_card = ctk.CTkFrame(left, fg_color=_PANEL, corner_radius=12,
+                                 border_width=1, border_color=_BORDER)
+        list_card.grid(row=1, column=0, sticky="nsew")
         list_card.columnconfigure(0, weight=1)
         list_card.rowconfigure(0, weight=1)
 
@@ -654,188 +749,229 @@ class App:
             list_card, columns=self.COLS, show="headings", selectmode="extended",
         )
         for col in self.COLS:
-            self._tree.heading(col, text=col)
-        self._tree.column("Name",   width=300)
-        self._tree.column("Type",   width=60,  anchor="center")
-        self._tree.column("Size",   width=80,  anchor="e")
-        self._tree.column("Status", width=90,  anchor="center")
+            self._tree.heading(col, text=col.upper())
+        self._tree.column("Name",   width=260, minwidth=120)
+        self._tree.column("Type",   width=58,  minwidth=50, anchor="center")
+        self._tree.column("Size",   width=72,  minwidth=60, anchor="e")
+        self._tree.column("Status", width=84,  minwidth=70, anchor="center")
 
-        vsb = ttk.Scrollbar(list_card, orient="vertical",
-                             command=self._tree.yview)
+        vsb = ttk.Scrollbar(list_card, orient="vertical", command=self._tree.yview)
         self._tree.configure(yscrollcommand=vsb.set)
-        self._tree.grid(row=0, column=0, sticky="nsew", padx=(8, 0), pady=8)
-        vsb.grid(row=0, column=1, sticky="ns", padx=(0, 4), pady=8)
+        self._tree.grid(row=0, column=0, sticky="nsew", padx=(6, 0), pady=6)
+        vsb.grid(row=0, column=1, sticky="ns", padx=(0, 4), pady=6)
 
         self._tree.tag_configure("Done",    foreground=_pick(_OK, self._dark))
         self._tree.tag_configure("Failed",  foreground=_pick(_ERR, self._dark))
-        self._tree.tag_configure("Skipped", foreground=_pick(_SUB, self._dark))
+        self._tree.tag_configure("Skipped", foreground=_pick(_WARN, self._dark))
 
-        # ── Options row ──────────────────────────────────────────────────
-        opts = ctk.CTkFrame(main, fg_color="transparent")
-        opts.grid(row=3, column=0, sticky="ew", pady=(0, 8))
-        opts.columnconfigure(1, weight=1)
+        # Empty-state hint, shown over the list until files are added
+        self._empty = ctk.CTkFrame(list_card, fg_color=_PANEL, corner_radius=0)
+        ctk.CTkLabel(self._empty, text="⬇", font=ctk.CTkFont(_FONT, 30),
+                     text_color=_ACCENT).pack()
+        ctk.CTkLabel(
+            self._empty,
+            text="Drop files or folders here" if DND else "Add files to get started",
+            font=ctk.CTkFont(_FONT, 14, weight="bold"), text_color=_TEXT).pack(pady=(2, 0))
+        ctk.CTkLabel(
+            self._empty,
+            text="PDF · DOCX · PPTX · XLSX · CSV · HTML · TXT · MD · images",
+            font=ctk.CTkFont(_FONT, 11), text_color=_SUB).pack(pady=(2, 0))
 
-        # Mode card
-        mode_card = ctk.CTkFrame(opts, fg_color=_CARD, corner_radius=10)
-        mode_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+        if DND:
+            for w in (list_card, self._tree, self._empty,
+                      *self._empty.winfo_children()):
+                try:
+                    w.drop_target_register(DND_FILES)
+                    w.dnd_bind("<<Drop>>", self._on_drop)
+                except Exception:
+                    pass
 
-        ctk.CTkLabel(mode_card, text="MODE",
-                     font=ctk.CTkFont(_FONT, 14, weight="bold"),
-                     text_color=_SUB).pack(anchor="w", padx=14, pady=(12, 4))
+        # ---- Output folder (under the queue)
+        out_card = ctk.CTkFrame(left, fg_color=_PANEL, corner_radius=12,
+                                border_width=1, border_color=_BORDER)
+        out_card.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        out_card.columnconfigure(1, weight=1)
 
-        self._mode = tk.StringVar(value="both")
-        for val, label in [("convert", "Convert only"),
-                            ("combine", "Combine only"),
-                            ("both",    "Convert + Combine")]:
-            ctk.CTkRadioButton(
-                mode_card, text=label, variable=self._mode, value=val,
-                command=self._update_option_state,
-                font=ctk.CTkFont(_FONT, 14), text_color=_TEXT,
-            ).pack(anchor="w", padx=14, pady=2)
-        ctk.CTkFrame(mode_card, height=10, fg_color="transparent").pack()
-
-        # Combine options card
-        comb_card = ctk.CTkFrame(opts, fg_color=_CARD, corner_radius=10)
-        comb_card.grid(row=0, column=1, sticky="nsew", padx=(0, 8))
-        comb_card.columnconfigure(1, weight=1)
-
-        ctk.CTkLabel(comb_card, text="COMBINE OPTIONS",
-                     font=ctk.CTkFont(_FONT, 14, weight="bold"),
-                     text_color=_SUB).grid(
-            row=0, column=0, columnspan=2, sticky="w", padx=14, pady=(12, 6))
-
-        ctk.CTkLabel(comb_card, text="Output file",
-                     font=ctk.CTkFont(_FONT, 14), text_color=_TEXT).grid(
-            row=1, column=0, sticky="w", padx=14, pady=3)
-        self._combine_name = tk.StringVar(value="Combined.md")
-        ctk.CTkEntry(comb_card, textvariable=self._combine_name, width=155,
-                     font=ctk.CTkFont(_FONT, 15),
-                     fg_color=_CARD2, border_color=_BORDER,
+        self._sec_label(out_card, "Output").grid(
+            row=0, column=0, sticky="w", padx=(14, 10), pady=10)
+        saved_out = self._settings.get("last_output_dir", "")
+        self._out_var = tk.StringVar(
+            value=saved_out if saved_out else "(auto – next to first input)")
+        ctk.CTkEntry(out_card, textvariable=self._out_var, height=30,
+                     font=ctk.CTkFont("Consolas", 11),
+                     fg_color=_INPUT, border_color=_BORDER,
                      text_color=_TEXT).grid(
-            row=1, column=1, sticky="w", padx=(4, 14), pady=3)
+            row=0, column=1, sticky="ew", padx=(0, 8), pady=10)
+        self._btn(out_card, "Browse…", self._pick_output, width=84).grid(
+            row=0, column=2, padx=(0, 12), pady=10)
 
-        ctk.CTkLabel(comb_card, text="Sort",
-                     font=ctk.CTkFont(_FONT, 14), text_color=_TEXT).grid(
-            row=2, column=0, sticky="w", padx=14, pady=3)
-        self._sort = tk.StringVar(value="listed")
-        ctk.CTkComboBox(comb_card, variable=self._sort,
-                        values=["listed", "name", "path"], width=130,
-                        font=ctk.CTkFont(_FONT, 15),
-                        fg_color=_CARD2, border_color=_BORDER,
-                        text_color=_TEXT, state="readonly").grid(
-            row=2, column=1, sticky="w", padx=(4, 14), pady=3)
+        # ---- Settings sidebar
+        # Mode (segmented control)
+        self._sec_label(right, "Processing mode").grid(row=0, column=0, sticky="w",
+                                                       pady=(0, 6))
+        seg = ctk.CTkFrame(right, fg_color=_CARD2, corner_radius=10,
+                           border_width=1, border_color=_BORDER)
+        seg.grid(row=1, column=0, sticky="ew", pady=(0, 10))
+        self._mode = tk.StringVar(value="both")
+        self._mode_btns = {}
+        for i, (val, label) in enumerate([("convert", "Convert"),
+                                          ("combine", "Combine"),
+                                          ("both",    "Both")]):
+            seg.columnconfigure(i, weight=1, uniform="mode")
+            b = ctk.CTkButton(
+                seg, text=label, height=28, corner_radius=7,
+                font=ctk.CTkFont(_FONT, 12, weight="bold"),
+                command=lambda v=val: self._set_mode(v))
+            b.grid(row=0, column=i, sticky="ew", padx=3, pady=3)
+            self._mode_btns[val] = b
+
+        # Combine options
+        comb = self._card(right, "Combine options")
+        comb.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        comb.columnconfigure(1, weight=1)
+
+        ctk.CTkLabel(comb, text="Output file", font=ctk.CTkFont(_FONT, 12),
+                     text_color=_TEXT).grid(row=1, column=0, sticky="w", padx=(14, 8), pady=3)
+        self._combine_name = tk.StringVar(value="Combined.md")
+        self._combine_entry = ctk.CTkEntry(
+            comb, textvariable=self._combine_name, height=28,
+            font=ctk.CTkFont("Consolas", 12),
+            fg_color=_INPUT, border_color=_BORDER, text_color=_TEXT)
+        self._combine_entry.grid(row=1, column=1, sticky="ew", padx=(0, 14), pady=3)
+
+        ctk.CTkLabel(comb, text="Sort", font=ctk.CTkFont(_FONT, 12),
+                     text_color=_TEXT).grid(row=2, column=0, sticky="w", padx=(14, 8), pady=3)
+        self._sort = tk.StringVar(value=self.SORT_LABELS["listed"])
+        self._sort_box = ctk.CTkComboBox(
+            comb, variable=self._sort, values=list(self.SORT_LABELS.values()),
+            height=28, font=ctk.CTkFont(_FONT, 12),
+            dropdown_font=ctk.CTkFont(_FONT, 12),
+            fg_color=_INPUT, border_color=_BORDER, button_color=_CARD2,
+            button_hover_color=_CARD2HOV, text_color=_TEXT, state="readonly")
+        self._sort_box.grid(row=2, column=1, sticky="ew", padx=(0, 14), pady=3)
 
         self._add_heading   = tk.BooleanVar(value=True)
         self._add_separator = tk.BooleanVar(value=True)
-        ctk.CTkCheckBox(comb_card, text="Add filename heading",
-                        variable=self._add_heading,
-                        font=ctk.CTkFont(_FONT, 14), text_color=_TEXT).grid(
-            row=3, column=0, columnspan=2, sticky="w", padx=14, pady=2)
-        ctk.CTkCheckBox(comb_card, text="Add --- separator",
-                        variable=self._add_separator,
-                        font=ctk.CTkFont(_FONT, 14), text_color=_TEXT).grid(
-            row=4, column=0, columnspan=2, sticky="w", padx=14, pady=(2, 12))
+        self._sw_heading = self._switch(comb, "Add filename heading", self._add_heading)
+        self._sw_heading.grid(row=3, column=0, columnspan=2, sticky="w", padx=14, pady=(8, 4))
+        self._sw_sep = self._switch(comb, "Add --- separator", self._add_separator)
+        self._sw_sep.grid(row=4, column=0, columnspan=2, sticky="w", padx=14, pady=(4, 12))
 
-        # Convert options card
-        conv_card = ctk.CTkFrame(opts, fg_color=_CARD, corner_radius=10)
-        conv_card.grid(row=0, column=2, sticky="nsew")
-
-        ctk.CTkLabel(conv_card, text="CONVERT OPTIONS",
-                     font=ctk.CTkFont(_FONT, 14, weight="bold"),
-                     text_color=_SUB).pack(anchor="w", padx=14, pady=(12, 6))
-
+        # Convert options
+        conv = self._card(right, "Convert options")
+        conv.grid(row=3, column=0, sticky="ew")
         self._save_individual = tk.BooleanVar(value=True)
         self._overwrite       = tk.BooleanVar(value=False)
-        ctk.CTkCheckBox(conv_card, text="Save files individually",
-                        variable=self._save_individual,
-                        font=ctk.CTkFont(_FONT, 14), text_color=_TEXT).pack(
-            anchor="w", padx=14, pady=2)
-        ctk.CTkCheckBox(conv_card, text="Overwrite existing",
-                        variable=self._overwrite,
-                        font=ctk.CTkFont(_FONT, 14), text_color=_TEXT).pack(
-            anchor="w", padx=14, pady=(2, 12))
+        self._sw_indiv = self._switch(conv, "Save files individually", self._save_individual)
+        self._sw_indiv.grid(row=1, column=0, sticky="w", padx=14, pady=(2, 4))
+        self._sw_over = self._switch(conv, "Overwrite existing", self._overwrite)
+        self._sw_over.grid(row=2, column=0, sticky="w", padx=14, pady=(4, 12))
 
-        # ── Output folder ─────────────────────────────────────────────────
-        out_card = ctk.CTkFrame(main, fg_color=_CARD, corner_radius=10)
-        out_card.grid(row=4, column=0, sticky="ew", pady=(0, 8))
-        out_card.columnconfigure(1, weight=1)
+        self._set_mode("both")
 
-        ctk.CTkLabel(out_card, text="Output Folder",
-                     font=ctk.CTkFont(_FONT, 14, weight="bold"),
-                     text_color=_TEXT).grid(
-            row=0, column=0, sticky="w", padx=14, pady=10)
-
-        saved_out = self._settings.get("last_output_dir", "")
-        self._out_var = tk.StringVar(
-            value=saved_out if saved_out else "(auto – next to first input)"
-        )
-        ctk.CTkEntry(out_card, textvariable=self._out_var,
-                     font=ctk.CTkFont(_FONT, 15),
-                     fg_color=_CARD2, border_color=_BORDER,
-                     text_color=_TEXT).grid(
-            row=0, column=1, sticky="ew", padx=(0, 8), pady=10)
-        ctk.CTkButton(out_card, text="Browse…", command=self._pick_output,
-                      height=38, width=105, corner_radius=6,
-                      fg_color=_CARD2, hover_color=("#d5d8dd", "#444444"),
-                      text_color=_TEXT, font=ctk.CTkFont(_FONT, 14)).grid(
-            row=0, column=2, padx=(0, 14), pady=10)
-
-        # ── Action bar ────────────────────────────────────────────────────
-        action = ctk.CTkFrame(main, fg_color="transparent")
-        action.grid(row=5, column=0, sticky="ew", pady=(0, 8))
-
-        self._progress = ttk.Progressbar(
-            action, mode="determinate", length=190, style="TProgressbar",
-        )
-        self._progress.pack(side="left", padx=(0, 14))
-
-        self._start_btn = ctk.CTkButton(
-            action, text="▶  Start", command=self._start,
-            height=42, width=125, corner_radius=8,
-            fg_color=_ACCENT, hover_color=_ACCHOV,
-            text_color="#ffffff", font=ctk.CTkFont(_FONT, 16, weight="bold"),
-        )
-        self._start_btn.pack(side="left", padx=(0, 6))
-
-        self._cancel_btn = ctk.CTkButton(
-            action, text="■  Cancel", command=self._cancel_run,
-            height=42, width=112, corner_radius=8,
-            fg_color=_CARD2, hover_color=("#d5d8dd", "#444444"),
-            text_color=_TEXT, font=ctk.CTkFont(_FONT, 14),
-            state="disabled",
-        )
-        self._cancel_btn.pack(side="left", padx=(0, 6))
-
-        self._open_btn = ctk.CTkButton(
-            action, text="📂  Open Output", command=self._open_output_folder,
-            height=42, width=155, corner_radius=8,
-            fg_color=_CARD2, hover_color=("#d5d8dd", "#444444"),
-            text_color=_TEXT, font=ctk.CTkFont(_FONT, 14),
-            state="disabled",
-        )
-        self._open_btn.pack(side="left")
-
-        # ── Log ──────────────────────────────────────────────────────────
-        log_card = ctk.CTkFrame(main, fg_color=_CARD, corner_radius=10)
-        log_card.grid(row=6, column=0, sticky="nsew")
-        log_card.columnconfigure(0, weight=1)
-        log_card.rowconfigure(1, weight=1)
-
-        ctk.CTkLabel(log_card, text="LOG",
-                     font=ctk.CTkFont(_FONT, 14, weight="bold"),
-                     text_color=_SUB).grid(
-            row=0, column=0, sticky="w", padx=14, pady=(10, 0))
-
+        # ── Log drawer (hidden until needed) ─────────────────────────────
+        self._log_card = ctk.CTkFrame(root, fg_color=_PANEL, corner_radius=0)
+        self._log_card.grid(row=2, column=0, sticky="ew")
+        self._log_card.columnconfigure(0, weight=1)
         self._log = ctk.CTkTextbox(
-            log_card,
+            self._log_card, height=120,
             font=ctk.CTkFont("Consolas", 11),
-            fg_color=("#f8f9fa", "#1a1a1a"),
-            text_color=("#333333", "#cccccc"),
-            wrap="word",
-            corner_radius=6,
-            state="disabled",
-        )
-        self._log.grid(row=1, column=0, sticky="nsew", padx=8, pady=(4, 8))
+            fg_color=("#0f172a", "#070c18"), text_color="#cbd5e1",
+            wrap="word", corner_radius=8, state="disabled")
+        self._log.grid(row=0, column=0, sticky="ew", padx=14, pady=(8, 8))
+        self._log_card.grid_remove()
+        self._log_open = False
+
+        # ── Footer: progress + actions ───────────────────────────────────
+        ctk.CTkFrame(root, height=1, fg_color=_BORDER, corner_radius=0).grid(
+            row=3, column=0, sticky="new")
+        footer = ctk.CTkFrame(root, fg_color=_PANEL, corner_radius=0, height=58)
+        footer.grid(row=3, column=0, sticky="ew")
+        footer.columnconfigure(0, weight=1)
+        footer.rowconfigure(0, weight=1)
+
+        prog = ctk.CTkFrame(footer, fg_color="transparent")
+        prog.grid(row=0, column=0, sticky="ew", padx=(16, 12), pady=8)
+        prog.columnconfigure(0, weight=1)
+        self._status = tk.StringVar(value="Ready — 0 files queued")
+        ctk.CTkLabel(prog, textvariable=self._status, anchor="w",
+                     font=ctk.CTkFont(_FONT, 12), text_color=_TEXT).grid(
+            row=0, column=0, sticky="w")
+        self._progress = ttk.Progressbar(
+            prog, mode="determinate", style="TProgressbar")
+        self._progress.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+
+        acts = ctk.CTkFrame(footer, fg_color="transparent")
+        acts.grid(row=0, column=1, padx=(0, 14), pady=8)
+
+        self._log_btn = self._btn(acts, "▤ Log", self._toggle_log, width=64, height=34)
+        self._log_btn.pack(side="left", padx=(0, 6))
+        self._open_btn = self._btn(acts, "Open output", self._open_output_folder,
+                                   width=96, height=34, state="disabled")
+        self._open_btn.pack(side="left", padx=(0, 6))
+        self._cancel_btn = self._btn(acts, "■ Cancel", self._cancel_run,
+                                     width=80, height=34, state="disabled")
+        self._cancel_btn.pack(side="left", padx=(0, 8))
+        self._start_btn = self._btn(acts, "▶  Start", self._start, width=104,
+                                    height=36, primary=True)
+        self._start_btn.configure(font=ctk.CTkFont(_FONT, 13, weight="bold"))
+        self._start_btn.pack(side="left")
+
+        root.rowconfigure(1, weight=1)
+        root.rowconfigure(2, weight=0)
+        root.rowconfigure(3, weight=0)
+
+    # ── Mode / log / counters ────────────────────────────────────────────
+
+    def _set_mode(self, mode):
+        self._mode.set(mode)
+        for val, b in self._mode_btns.items():
+            if val == mode:
+                b.configure(fg_color=_ACCENT, hover_color=_ACCHOV, text_color="#ffffff")
+            else:
+                b.configure(fg_color="transparent", hover_color=_CARD2HOV,
+                            text_color=_SUB)
+        self._update_option_state()
+
+    def _update_option_state(self):
+        mode = self._mode.get()
+        comb_on = "normal" if mode in ("combine", "both") else "disabled"
+        conv_on = "normal" if mode in ("convert", "both") else "disabled"
+        for w in (self._combine_entry, self._sw_heading, self._sw_sep):
+            w.configure(state=comb_on)
+        self._sort_box.configure(state="readonly" if comb_on == "normal" else "disabled")
+        for w in (self._sw_indiv, self._sw_over):
+            w.configure(state=conv_on)
+
+    def _toggle_log(self, show=None):
+        show = (not self._log_open) if show is None else show
+        if show == self._log_open:
+            return
+        self._log_open = show
+        self.root.update_idletasks()
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        if show:
+            self._log_card.grid()
+            # Grow the window so the settings panel isn't squeezed
+            sh = self.root.winfo_screenheight()
+            self._log_grow = max(0, min(140, sh - 80 - h))
+            x, y = self.root.winfo_x(), self.root.winfo_y()
+            y = max(0, min(y, sh - 70 - (h + self._log_grow)))
+            self.root.geometry(f"{w}x{h + self._log_grow}+{x}+{y}")
+        else:
+            self._log_card.grid_remove()
+            self.root.geometry(f"{w}x{max(1, h - getattr(self, '_log_grow', 0))}")
+            self._log_grow = 0
+
+    def _refresh_count(self):
+        n = len(self._files)
+        self._count_badge.configure(text=f"{n} file{'' if n == 1 else 's'}")
+        if n:
+            self._empty.place_forget()
+        else:
+            self._empty.place(relx=0.5, rely=0.5, anchor="center")
+        if not (self._worker and self._worker.is_alive()):
+            self._status.set(f"Ready — {n} file{'' if n == 1 else 's'} queued")
 
     # ── Theme toggle ─────────────────────────────────────────────────────
 
@@ -848,12 +984,13 @@ class App:
         # Update tag colours (Treeview tags don't follow ctk)
         self._tree.tag_configure("Done",    foreground=_pick(_OK,  self._dark))
         self._tree.tag_configure("Failed",  foreground=_pick(_ERR, self._dark))
-        self._tree.tag_configure("Skipped", foreground=_pick(_SUB, self._dark))
+        self._tree.tag_configure("Skipped", foreground=_pick(_WARN, self._dark))
 
         # Update button label to show the opposite mode
         self._theme_btn.configure(
             text="☀  Light" if self._dark else "🌙  Dark"
         )
+        self._set_titlebar_dark(self._dark)
 
         # Save preference
         self._settings["dark_mode"] = self._dark
@@ -913,15 +1050,18 @@ class App:
                           values=(p.name,
                                   p.suffix.lstrip(".").upper() or "?",
                                   size_str, "Pending"))
+        self._refresh_count()
 
     def _remove_selected(self):
         for iid in self._tree.selection():
             self._tree.delete(iid)
             self._files.pop(iid, None)
+        self._refresh_count()
 
     def _clear_all(self):
         self._tree.delete(*self._tree.get_children())
         self._files.clear()
+        self._refresh_count()
 
     # ── Output folder ────────────────────────────────────────────────────
 
@@ -943,9 +1083,6 @@ class App:
             return first.parent / "output"
         return Path.cwd() / "output"
 
-    def _update_option_state(self):
-        pass
-
     # ── Run logic ────────────────────────────────────────────────────────
 
     def _start(self):
@@ -961,7 +1098,7 @@ class App:
             mode=self._mode.get(),
             output_dir=self._resolve_output_dir(),
             combine_name=self._combine_name.get().strip() or "Combined.md",
-            sort_order=self._sort.get(),
+            sort_order={v: k for k, v in self.SORT_LABELS.items()}.get(self._sort.get(), 'listed'),
             add_heading=self._add_heading.get(),
             add_separator=self._add_separator.get(),
             save_individual=self._save_individual.get(),
@@ -978,6 +1115,8 @@ class App:
         self._cancel_btn.configure(state="normal")
         self._open_btn.configure(state="disabled")
         self._log_clear()
+        self._toggle_log(True)
+        self._status.set(f"Processing {len(job.files)} file(s)…")
         self._log_write(f"Output: {job.output_dir}\n")
         self._progress["value"] = 0
 
@@ -1006,6 +1145,7 @@ class App:
                     if tot:
                         self._progress["maximum"] = tot
                         self._progress["value"] = cur
+                        self._status.set(f"Processing {cur}/{tot}")
 
                 elif kind == "status":
                     path, status = msg[1], msg[2]
@@ -1031,6 +1171,7 @@ class App:
         self._reset_buttons()
         self._open_btn.configure(state="normal")
         self._progress["value"] = self._progress["maximum"]
+        self._status.set(f"Done — {stats['processed']} processed, {stats['skipped']} skipped, {stats['failed']} failed")
 
         lines = [
             "",
