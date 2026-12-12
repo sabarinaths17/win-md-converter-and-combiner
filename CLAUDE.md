@@ -1,7 +1,7 @@
 # ConvertToMD – CLAUDE.md
 
 ## What this project is
-A single-file Python/tkinter desktop app (`main.py`) that converts documents to Markdown and/or combines Markdown files into one master file. Ships as a portable Windows exe with no installer.
+A single-file Python/tkinter desktop app (`main.py`) that converts documents to Markdown and/or combines Markdown files into one master file. Ships as a per-user Windows installer (Inno Setup) built from a single exe.
 
 ## Project structure
 ```
@@ -56,7 +56,7 @@ venv/Scripts/pyinstaller \
 ```
 Or just run `build.bat` from Windows Explorer / cmd.
 
-**Before rebuilding:** kill any running `ConvertToMD.exe` first (`taskkill.exe //F //IM ConvertToMD.exe`), otherwise PyInstaller can't overwrite the exe.
+**Before rebuilding:** close any running `dist\ConvertToMD.exe`. Never kill an app the user has open — `release.ps1` skips the install step instead if ConvertToMD is running.
 
 ## Release process (rolling installers)
 1. Bump `APP_VERSION` in `main.py` (semver; shown in the header).
@@ -65,7 +65,7 @@ Or just run `build.bat` from Windows Explorer / cmd.
 - `release.ps1` sets `$ErrorActionPreference = "Continue"` around PyInstaller because PowerShell 5.1 treats its stderr progress as errors.
 
 ## UI design
-Layout (compact by default, sized to the screen and centred; min 800x480): header (brand, OCR pill, theme toggle) → body with the **input queue + output folder on the left** and a **settings sidebar on the right** (segmented Convert/Combine/Both, Combine options, Convert options as switches) → collapsible **log drawer** (opens on Start, grows the window) → footer (status, progress, Log / Open output / Cancel / Start). Palette is slate + indigo (`_BG`, `_PANEL`, `_CARD`, `_ACCENT`… in `main.py`). The Windows **title bar follows the theme** via `DwmSetWindowAttribute` (`_set_titlebar_dark`). A compact-mode toggle is a possible later addition.
+Layout (compact by default, sized to the screen and centred; min 800x480): header (brand, OCR pill, theme toggle) → body with the **input queue + output folder on the left** and a **settings sidebar on the right** (segmented Convert/Combine/Both, Combine options, Convert options as switches) → collapsible **log drawer** (opens on Start, grows the window, follows the theme) → footer (status, progress, Log / Open output / Cancel / Start). Palette is slate + indigo (`_BG`, `_PANEL`, `_CARD`, `_ACCENT`… in `main.py`). The Windows **title bar follows the theme** via `DwmSetWindowAttribute` (`_set_titlebar_dark`). A compact-mode toggle is a possible later addition.
 
 ### Dark / light mode toggle
 The app ships with a "☀ Light / 🌙 Dark" toggle button (top-right of the header). The preference is saved in `config.json` and restored on launch. Default is dark.

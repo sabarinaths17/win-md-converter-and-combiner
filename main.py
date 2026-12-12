@@ -38,7 +38,7 @@ def save_settings(data: dict):
     except Exception:
         pass
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -876,7 +876,8 @@ class App:
         self._log = ctk.CTkTextbox(
             self._log_card, height=120,
             font=ctk.CTkFont("Consolas", 11),
-            fg_color=("#0f172a", "#070c18"), text_color="#cbd5e1",
+            fg_color=("#f6f8fb", "#070c18"), text_color=("#334155", "#cbd5e1"),
+            border_width=1, border_color=_BORDER,
             wrap="word", corner_radius=8, state="disabled")
         self._log.grid(row=0, column=0, sticky="ew", padx=14, pady=(8, 8))
         self._log_card.grid_remove()

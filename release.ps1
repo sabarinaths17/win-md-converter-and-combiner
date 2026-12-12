@@ -9,8 +9,8 @@ Set-Location $PSScriptRoot
 $ver = (Select-String -Path main.py -Pattern '^APP_VERSION\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
 Write-Host "== ConvertToMD $ver ==" -ForegroundColor Cyan
 
-Get-Process ConvertToMD -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Milliseconds 500
+# Never close an app the user has open (it may be mid-conversion); only the dist build blocks the rebuild.
+if (Get-Process ConvertToMD -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$PSScriptRoot\dist\*" }) { throw "Close dist\ConvertToMD.exe first" }
 
 Write-Host "Building exe..." -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"   # PyInstaller writes progress to stderr
@@ -40,8 +40,12 @@ $setup = "installer\ConvertToMD-Setup-$ver.exe"
 "{0}: {1:N1} MB" -f $setup, ((Get-Item $setup).Length / 1MB)
 
 Write-Host "Installing/updating on this PC..." -ForegroundColor Cyan
-Start-Process $setup -ArgumentList "/SILENT","/TASKS=desktopicon","/NORESTART" -Wait
-"Installed: " + (Test-Path "$env:LOCALAPPDATA\Programs\ConvertToMD\ConvertToMD.exe")
+if (Get-Process ConvertToMD -ErrorAction SilentlyContinue) {
+  Write-Warning "ConvertToMD is open - not installing. Close it, then run $setup"
+} else {
+  Start-Process $setup -ArgumentList "/SILENT","/TASKS=desktopicon","/NORESTART" -Wait
+  "Installed $ver"
+}
 
 if ($Publish) {
   Write-Host "Publishing GitHub Release v$ver..." -ForegroundColor Cyan
