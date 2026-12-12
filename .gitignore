@@ -7,3 +7,4 @@ __pycache__/
 test_outputs/
 .claude/
 installer/
+*.spec
