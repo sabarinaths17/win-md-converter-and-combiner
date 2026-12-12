@@ -1,5 +1,5 @@
 """
-ConvertToMD - Markdown Converter & Combiner
+Convert to MD - Markdown Converter & Combiner
 Single-file Python/tkinter desktop app.
 Converts .docx/.pptx/.pdf/.xlsx/.csv/.txt/.html to .md
 and/or combines multiple .md files into one master file.
@@ -38,7 +38,7 @@ def save_settings(data: dict):
     except Exception:
         pass
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.1.2"
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -524,14 +524,18 @@ class App:
 
     def __init__(self, root):
         self.root = root
-        root.title("ConvertToMD – Markdown Converter & Combiner")
+        root.title("Convert to MD – Markdown Converter & Combiner")
 
         # Size the window to fit the screen (compact by default), then centre it
+        # Window and ttk sizes are raw pixels, so scale them by the display DPI
+        # (ctk widgets scale themselves).
+        self._scale = max(1.0, root.winfo_fpixels("1i") / 96)
+        px = self._px
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        w = min(980, sw - 60)
-        h = min(620, sh - 110)
-        root.geometry(f"{w}x{h}+{(sw - w) // 2}+{max(10, (sh - h) // 2 - 20)}")
-        root.minsize(min(800, w), min(480, h))
+        w = min(px(980), sw - px(60))
+        h = min(px(620), sh - px(110))
+        root.geometry(f"{w}x{h}+{(sw - w) // 2}+{max(10, (sh - h) // 2 - px(20))}")
+        root.minsize(min(px(800), w), min(px(480), h))
 
         self._files = {}
         self._cancel = threading.Event()
@@ -550,6 +554,10 @@ class App:
         self._set_titlebar_dark(self._dark)
         root.after(60, lambda: self._set_titlebar_dark(self._dark))
         self._poll_queue()
+
+    def _px(self, n) -> int:
+        """Convert a 96-DPI pixel size to this display's pixels."""
+        return round(n * self._scale)
 
     # ── Windows title bar (follows the dark / light theme) ───────────────
 
@@ -585,7 +593,7 @@ class App:
             bordercolor=_pick(_PANEL, d), lightcolor=_pick(_PANEL, d),
             darkcolor=_pick(_PANEL, d),
             font=(_FONT, 10),
-            rowheight=30,
+            rowheight=self._px(30),
         )
         style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
         style.configure("Treeview.Heading",
@@ -595,7 +603,7 @@ class App:
             borderwidth=0,
             bordercolor=_pick(_CARD, d), lightcolor=_pick(_CARD, d),
             darkcolor=_pick(_CARD, d),
-            padding=(8, 6),
+            padding=(self._px(8), self._px(6)),
             font=(_FONT, 8, "bold"),
         )
         style.map("Treeview",
@@ -612,6 +620,7 @@ class App:
             darkcolor=_pick(_BORDER, d),
             borderwidth=0,
             arrowcolor=_pick(_SUB, d),
+            arrowsize=self._px(12),
             relief="flat",
         )
         style.configure("TProgressbar",
@@ -620,7 +629,7 @@ class App:
             bordercolor=_pick(_PANEL, d), lightcolor=_pick(_ACCENT, d),
             darkcolor=_pick(_ACCENT, d),
             borderwidth=0,
-            thickness=6,
+            thickness=self._px(6),
         )
 
     # ── Small widget helpers ─────────────────────────────────────────────
@@ -685,7 +694,7 @@ class App:
 
         titles = ctk.CTkFrame(header, fg_color="transparent")
         titles.grid(row=0, column=1, sticky="w")
-        ctk.CTkLabel(titles, text="ConvertToMD",
+        ctk.CTkLabel(titles, text="Convert to MD",
                      font=ctk.CTkFont(_FONT, 15, weight="bold"),
                      text_color=_TEXT).pack(anchor="w")
         ctk.CTkLabel(titles, text=f"Markdown Converter & Combiner  ·  v{APP_VERSION}",
@@ -708,7 +717,7 @@ class App:
         body = ctk.CTkFrame(root, fg_color=_BG, corner_radius=0)
         body.grid(row=1, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
-        body.columnconfigure(1, weight=0, minsize=310)
+        body.columnconfigure(1, weight=0, minsize=self._px(310))
         body.rowconfigure(0, weight=1)
 
         left = ctk.CTkFrame(body, fg_color="transparent")
@@ -750,10 +759,10 @@ class App:
         )
         for col in self.COLS:
             self._tree.heading(col, text=col.upper())
-        self._tree.column("Name",   width=260, minwidth=120)
-        self._tree.column("Type",   width=58,  minwidth=50, anchor="center")
-        self._tree.column("Size",   width=72,  minwidth=60, anchor="e")
-        self._tree.column("Status", width=84,  minwidth=70, anchor="center")
+        self._tree.column("Name", width=self._px(260), minwidth=self._px(120))
+        self._tree.column("Type", width=self._px(58), minwidth=self._px(50), anchor="center")
+        self._tree.column("Size", width=self._px(72), minwidth=self._px(60), anchor="e")
+        self._tree.column("Status", width=self._px(84), minwidth=self._px(70), anchor="center")
 
         vsb = ttk.Scrollbar(list_card, orient="vertical", command=self._tree.yview)
         self._tree.configure(yscrollcommand=vsb.set)
@@ -955,9 +964,9 @@ class App:
             self._log_card.grid()
             # Grow the window so the settings panel isn't squeezed
             sh = self.root.winfo_screenheight()
-            self._log_grow = max(0, min(140, sh - 80 - h))
+            self._log_grow = max(0, min(self._px(140), sh - self._px(80) - h))
             x, y = self.root.winfo_x(), self.root.winfo_y()
-            y = max(0, min(y, sh - 70 - (h + self._log_grow)))
+            y = max(0, min(y, sh - self._px(70) - (h + self._log_grow)))
             self.root.geometry(f"{w}x{h + self._log_grow}+{x}+{y}")
         else:
             self._log_card.grid_remove()
@@ -1222,7 +1231,19 @@ class App:
 # ENTRY POINT
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _enable_dpi_awareness():
+    """Stop Windows bitmap-stretching the window (blurry text) on scaled displays.
+    Must run before the Tk root exists. System-aware (1), not per-monitor: ctk's
+    live rescaling needs a CTk root, and ours is a TkinterDnD one."""
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        pass
+
+
 def main():
+    _enable_dpi_awareness()
     if DND:
         root = TkinterDnD.Tk()
     else:

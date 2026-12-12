@@ -2,7 +2,7 @@
 setlocal EnableDelayedExpansion
 
 echo ====================================================
-echo  ConvertToMD Build Script
+echo  Convert to MD Build Script
 echo ====================================================
 
 REM -- Check for Python (try common names)
@@ -69,11 +69,11 @@ echo tkinterdnd2 path: !DND_PATH!
 
 REM -- Build the exe
 echo.
-echo Building ConvertToMD.exe (this may take 1-3 minutes)...
+echo Building Convert to MD.exe (this may take 1-3 minutes)...
 venv\Scripts\pyinstaller ^
     --onefile ^
     --windowed ^
-    --name ConvertToMD ^
+    --name "Convert to MD" ^
     --collect-all markitdown ^
     --collect-binaries pymupdf --hidden-import=pymupdf --exclude-module pymupdf4llm --exclude-module pymupdf_layout --exclude-module matplotlib --exclude-module scipy --exclude-module networkx --exclude-module IPython --exclude-module pytest ^
     --collect-all winrt ^
@@ -111,7 +111,7 @@ echo  Build complete!
 echo ====================================================
 echo.
 
-for %%f in (dist\ConvertToMD.exe) do echo  dist\ConvertToMD.exe   (%%~zf bytes / ~!size_mb! MB)
+for %%f in ("dist\Convert to MD.exe") do echo  dist\Convert to MD.exe   (%%~zf bytes / ~!size_mb! MB)
 
 pause
 endlocal

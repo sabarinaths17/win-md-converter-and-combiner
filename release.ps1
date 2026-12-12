@@ -7,14 +7,14 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 $ver = (Select-String -Path main.py -Pattern '^APP_VERSION\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
-Write-Host "== ConvertToMD $ver ==" -ForegroundColor Cyan
+Write-Host "== Convert to MD $ver ==" -ForegroundColor Cyan
 
 # Never close an app the user has open (it may be mid-conversion); only the dist build blocks the rebuild.
-if (Get-Process ConvertToMD -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$PSScriptRoot\dist\*" }) { throw "Close dist\ConvertToMD.exe first" }
+if (Get-Process "Convert to MD", ConvertToMD -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$PSScriptRoot\dist\*" }) { throw "Close dist\Convert to MD.exe first" }
 
 Write-Host "Building exe..." -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"   # PyInstaller writes progress to stderr
-& venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name ConvertToMD --icon icon.ico `
+& venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile --windowed --name "Convert to MD" --icon icon.ico `
   --collect-all markitdown --collect-binaries pymupdf --hidden-import=pymupdf `
   --exclude-module pymupdf4llm --exclude-module pymupdf_layout --exclude-module matplotlib --exclude-module scipy `
   --exclude-module networkx --exclude-module IPython --exclude-module pytest `
@@ -40,8 +40,8 @@ $setup = "installer\ConvertToMD-Setup-$ver.exe"
 "{0}: {1:N1} MB" -f $setup, ((Get-Item $setup).Length / 1MB)
 
 Write-Host "Installing/updating on this PC..." -ForegroundColor Cyan
-if (Get-Process ConvertToMD -ErrorAction SilentlyContinue) {
-  Write-Warning "ConvertToMD is open - not installing. Close it, then run $setup"
+if (Get-Process "Convert to MD", ConvertToMD -ErrorAction SilentlyContinue) {
+  Write-Warning "Convert to MD is open - not installing. Close it, then run $setup"
 } else {
   Start-Process $setup -ArgumentList "/SILENT","/TASKS=desktopicon","/NORESTART" -Wait
   "Installed $ver"
@@ -49,6 +49,6 @@ if (Get-Process ConvertToMD -ErrorAction SilentlyContinue) {
 
 if ($Publish) {
   Write-Host "Publishing GitHub Release v$ver..." -ForegroundColor Cyan
-  if (-not $Notes) { $Notes = "ConvertToMD $ver installer (per-user, no admin needed)." }
-  gh release create "v$ver" $setup --title "ConvertToMD $ver" --notes $Notes
+  if (-not $Notes) { $Notes = "Convert to MD $ver installer (per-user, no admin needed)." }
+  gh release create "v$ver" $setup --title "Convert to MD $ver" --notes $Notes
 }

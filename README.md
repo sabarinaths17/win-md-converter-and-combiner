@@ -1,10 +1,10 @@
-# ConvertToMD – Markdown Converter & Combiner
+# Convert to MD – Markdown Converter & Combiner
 
 A portable Windows desktop app (.exe, no installer) that converts files to Markdown and/or combines Markdown files into one master file.
 
 ## Quick Start
 
-Double-click **`dist\ConvertToMD.exe`** — no installation needed.
+Double-click **`dist\Convert to MD.exe`** — no installation needed.
 
 ---
 
@@ -60,7 +60,7 @@ Requirements: Windows, Python 3.9–3.12 (or `uv` installed).
 build.bat
 ```
 
-This creates a venv, installs dependencies, and produces `dist\ConvertToMD.exe`.
+This creates a venv, installs dependencies, and produces `dist\Convert to MD.exe`.
 
 The exe is ~105 MB because it bundles Python + all conversion libraries.
 
@@ -80,7 +80,7 @@ requirements.txt     # pip dependencies
 build.bat            # build script
 README.md            # this file
 dist/
-  ConvertToMD.exe         # portable executable
+  Convert to MD.exe         # portable executable
 test_inputs/         # sample files (after running create_test_files.py)
 test_outputs/        # test results
 ```
