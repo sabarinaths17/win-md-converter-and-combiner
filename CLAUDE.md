@@ -125,4 +125,4 @@ For any reel about this app, read `reels/basics.md` first and follow it. Each re
 - His preferences from reel 01: no word-by-word subtitles, visuals centred, subtle beatless background sound, playful-but-adult voice.
 
 ## Distribution
-The repo is private, so release assets are not downloadable by the public. Installers are attached to GitHub Releases here; sharing with others needs a separate public link.
+The repo is public (made public on 2026-12-13 so people can download). Installers are attached to GitHub Releases. On a new release, update the direct download link in `README.md` and `reels/01-convert-to-md/CAPTION.md`.

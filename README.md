@@ -1,10 +1,12 @@
 # Convert to MD – Markdown Converter & Combiner
 
-A portable Windows desktop app (.exe, no installer) that converts files to Markdown and/or combines Markdown files into one master file.
+A Windows desktop app that converts files to Markdown and/or combines Markdown files into one master file.
 
-## Quick Start
+## Download
 
-Double-click **`dist\Convert to MD.exe`** — no installation needed.
+**[Download Convert to MD for Windows](https://github.com/sabarinaths17/win-md-converter-and-combiner/releases/download/v1.1.2/ConvertToMD-Setup-1.1.2.exe)** (about 99 MB)
+
+Run the setup file. The app is not code-signed, so Windows may show a warning: click **More info**, then **Run anyway**. Newer versions are on the [releases page](https://github.com/sabarinaths17/win-md-converter-and-combiner/releases/latest).
 
 ---
 
