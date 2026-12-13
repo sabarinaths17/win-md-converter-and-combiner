@@ -9,3 +9,14 @@ Windows users, we built an app.
 Ready to try it out? Comment "MD" and I'll send you the link directly. 👇
 
 #AI #Markdown #Productivity #AItools #Windows #StudentLife #BuildInPublic
+
+## Comment replies (rotate them)
+- Sent! Check your DMs 📩
+- Done, the link is in your inbox ✨
+- Just sent it. Check message requests if you don't see it 🙌
+
+## DM with the link
+Hey! Thanks for commenting 😊
+Here's Convert to MD for Windows: [LINK]
+Download and run the setup file. Windows may show a warning because the app isn't code-signed. If you're okay to continue, click "More info" and then "Run anyway".
+It works completely offline. Tell me how it goes!
