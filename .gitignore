@@ -8,3 +8,8 @@ test_outputs/
 .claude/
 installer/
 *.spec
+
+# reels: personal skill files, and large or third-party audio
+reels/skill-update/
+reels/*/video/public/audio/bed.wav
+reels/*/video/public/audio/music.wav

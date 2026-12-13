@@ -1,0 +1,138 @@
+{
+ "total": 52.93424999999999,
+ "lines": [
+  {
+   "scene": "imagine",
+   "text": "Imagine the scenario.",
+   "start": 0.25,
+   "dur": 1.098917,
+   "file": "voice/00.wav"
+  },
+  {
+   "scene": "imagine",
+   "text": "You put your files into AI for it to read.",
+   "start": 1.648917,
+   "dur": 2.113333,
+   "file": "voice/01.wav"
+  },
+  {
+   "scene": "imagine",
+   "text": "It starts processing, and you see that it's taking quite a lot of time.",
+   "start": 3.96225,
+   "dur": 3.339333,
+   "file": "voice/02.wav"
+  },
+  {
+   "scene": "usage",
+   "text": "Once it's finished, you check your usage,",
+   "start": 7.601583,
+   "dur": 1.687167,
+   "file": "voice/03.wav"
+  },
+  {
+   "scene": "usage",
+   "text": "you see that a lot of it is exhausted.",
+   "start": 9.33875,
+   "dur": 1.747167,
+   "file": "voice/04.wav"
+  },
+  {
+   "scene": "precious",
+   "text": "And for what?",
+   "start": 11.385917,
+   "dur": 0.665667,
+   "file": "voice/05.wav"
+  },
+  {
+   "scene": "retype",
+   "text": "What if you have to do all this file processing frequently?",
+   "start": 12.501584,
+   "dur": 2.782083,
+   "file": "voice/06.wav"
+  },
+  {
+   "scene": "enter",
+   "text": "Now, this is where the MD format comes into play.",
+   "start": 15.633666999999999,
+   "dur": 2.573583,
+   "file": "voice/07.wav"
+  },
+  {
+   "scene": "md",
+   "text": "MD refers to Markdown.",
+   "start": 18.50725,
+   "dur": 1.366208,
+   "file": "voice/08.wav"
+  },
+  {
+   "scene": "md",
+   "text": "This is just a plain text format with simple headings in it.",
+   "start": 20.023457999999998,
+   "dur": 2.9865,
+   "file": "voice/09.wav"
+  },
+  {
+   "scene": "md",
+   "text": "And AI reads MD format way more easily and faster compared to others.",
+   "start": 23.209957999999997,
+   "dur": 4.526833,
+   "file": "voice/10.wav"
+  },
+  {
+   "scene": "app",
+   "text": "Windows users, we built an app.",
+   "start": 28.086790999999998,
+   "dur": 1.549333,
+   "file": "voice/11.wav"
+  },
+  {
+   "scene": "app",
+   "text": "This will convert all your files, be it PPT, PDF, so on, into MD,",
+   "start": 29.836123999999998,
+   "dur": 4.758042,
+   "file": "voice/12.wav"
+  },
+  {
+   "scene": "app",
+   "text": "so that you can directly upload everything into AI without the fear of losing your credits.",
+   "start": 34.644166,
+   "dur": 5.02325,
+   "file": "voice/13.wav"
+  },
+  {
+   "scene": "combine",
+   "text": "It comes with a combiner that allows multiple MD files to be combined into one.",
+   "start": 39.967416,
+   "dur": 4.669125,
+   "file": "voice/14.wav"
+  },
+  {
+   "scene": "combine",
+   "text": "How cool is that?",
+   "start": 44.786541,
+   "dur": 0.874292,
+   "file": "voice/15.wav"
+  },
+  {
+   "scene": "offline",
+   "text": "It completely runs offline. No internet required.",
+   "start": 45.910833,
+   "dur": 2.808167,
+   "file": "voice/16.wav"
+  },
+  {
+   "scene": "cta",
+   "text": "Ready to try it out?",
+   "start": 49.068999999999996,
+   "dur": 0.969792,
+   "file": "voice/17.wav"
+  },
+  {
+   "scene": "cta",
+   "text": "Comment MD and I'll send you the link directly.",
+   "start": 50.18879199999999,
+   "dur": 2.445458,
+   "file": "voice/18.wav"
+  }
+ ]
+}

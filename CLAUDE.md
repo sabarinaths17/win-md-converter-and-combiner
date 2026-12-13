@@ -116,3 +116,13 @@ Offline, via **Windows built-in OCR** (`winrt-Windows.Media.Ocr`, uses the user'
 - **Images** (`.png .jpg .jpeg .bmp .tif .tiff .gif`) are converted directly via OCR.
 - "Skipped" for a PDF used to mean "no text layer" (scanned) — now OCR'd. Pictures with no text can't be described offline.
 - Code: `ocr_image_bytes()`, `_pdf_to_markdown()`, `_pptx_to_markdown()`, `_docx_to_markdown()` in `main.py`.
+
+## Reels
+For any reel about this app, read `reels/basics.md` first and follow it. Each reel has its own folder under `reels/`.
+
+- Reel 01 (`reels/01-convert-to-md/`) is finished: `video/out/convert-to-md-reel-v6.mp4` (not committed), post copy in `CAPTION.md`. Built with Remotion (`cd video && npm install`, then `npx remotion render src/index.jsx Reel out/reel_raw.mp4`, then ffmpeg `loudnorm=I=-15:TP=-3:LRA=11,alimiter=limit=0.6:level=false`). Voice: `node voice.mjs` (local Kokoro; "combiner" is respelled "combyner" for speech).
+- The background track `public/audio/music.wav` is not committed: rebuild it with `python loop_music.py <track.mp3>`. The track's licence is unchecked.
+- His preferences from reel 01: no word-by-word subtitles, visuals centred, subtle beatless background sound, playful-but-adult voice.
+
+## Distribution
+The repo is private, so release assets are not downloadable by the public. Installers are attached to GitHub Releases here; sharing with others needs a separate public link.
